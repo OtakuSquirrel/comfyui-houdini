@@ -1,0 +1,26 @@
+# --- 本项目产物 / 机器专属配置 ---
+# 实际配置由每台机器自行从 config.example.json 复制,不进版本库
+config.json
+ServerRouter/config.json
+nodes/comfyui-houdini/config.json
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# --- 别人的源码 / 大文件,不属于本仓库 ---
+# ComfyUI 由用户自行安装,整棵树都忽略。
+# 我们自己的节点源码住在仓库根的 nodes/,ComfyUI/custom_nodes/comfyui-houdini
+# 只是一个指向它的 junction(不进版本库,克隆后由安装脚本重建)。
+ComfyUI/
+
+
+# 运行产物
+output/
+temp/
+
+# vscode
+.vscode/

@@ -1,0 +1,17 @@
+{
+  "_comment": "复制本文件为 config.json 并按本机/本服务器实际情况修改。config.json 不进版本库。环境变量优先级高于本文件,见 config.py。",
+
+  "hython_exe": "C:\\Program Files\\Side Effects Software\\Houdini 21.0.729\\bin\\hython.exe",
+  "_hython_exe_linux_example": "/opt/hfs21.0.729/bin/hython",
+
+  "host": "127.0.0.1",
+  "_host_comment": "本机测试用 127.0.0.1;搬到服务器对外服务时改 0.0.0.0(注意:当前无鉴权,勿直接暴露公网)",
+
+  "port": 8787,
+
+  "run_timeout": 600,
+  "_run_timeout_comment": "单次脚本执行超时(秒)",
+
+  "work_root": "",
+  "_work_root_comment": "每次任务的 in/out 工作目录建在此根下;留空则用系统临时目录。例:E:\\\\hou_jobs 或 /data/hou_jobs"
+}

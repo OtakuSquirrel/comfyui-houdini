@@ -1,0 +1,17 @@
+[project]
+name = "comfyui-houdini"
+description = "ComfyUI 壳节点:把命令/脚本发到本地或远程 ServerRouter,用 Houdini(hython)执行并取回产物。"
+version = "0.1.0"
+license = { text = "MIT" }
+# 节点本身只用标准库(urllib/json/base64),运行期无第三方依赖。
+dependencies = []
+
+[project.urls]
+Repository = "https://example.com/your-org/ComfyUI-Houdini"
+
+# ComfyUI Registry 元数据(发布到 ComfyUI Manager 时用)。
+# PublisherId 需替换成你在 registry.comfy.org 注册的真实 ID。
+[tool.comfy]
+PublisherId = "your-publisher-id"
+DisplayName = "ComfyUI Houdini Bridge"
+Icon = ""
