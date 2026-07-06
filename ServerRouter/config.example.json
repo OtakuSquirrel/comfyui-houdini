@@ -13,5 +13,8 @@
   "_run_timeout_comment": "单次脚本执行超时(秒)",
 
   "work_root": "",
-  "_work_root_comment": "每次任务的 in/out 工作目录建在此根下;留空则用系统临时目录。例:E:\\\\hou_jobs 或 /data/hou_jobs"
+  "_work_root_comment": "每次任务的 in/out 工作目录建在此根下;留空则用系统临时目录。例:E:\\\\hou_jobs 或 /data/hou_jobs",
+
+  "debug": false,
+  "_debug_comment": "true=保留每次任务的完整目录(输入zip/解包/产物/回传zip都不删)并逐步打日志,便于进目录检查;false=用完即删(生产默认)"
 }

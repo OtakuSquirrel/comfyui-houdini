@@ -21,6 +21,10 @@ ComfyUI/
 # 运行产物
 output/
 temp/
+_work/
 
 # vscode
 .vscode/
+
+# 模型
+*.obj

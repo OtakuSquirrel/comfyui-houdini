@@ -29,6 +29,9 @@ _DEFAULTS = {
     # 每次任务的工作目录(in/out)创建在这个根目录下。
     # 留空字符串则用系统临时目录(tempfile 默认)。
     "work_root": "",
+    # 调试模式:true 时保留每次任务的完整目录(输入zip/解包/产物/回传zip都不删)
+    # 并逐步打日志,方便进目录检查中间态。false 为用完即删(生产默认)。
+    "debug": False,
 }
 
 # 每个配置项对应的环境变量名(最高优先级)
@@ -38,9 +41,17 @@ _ENV_KEYS = {
     "port": "HOU_ROUTER_PORT",
     "run_timeout": "HOU_RUN_TIMEOUT",
     "work_root": "HOU_WORK_ROOT",
+    "debug": "HOU_DEBUG",
 }
 
 _INT_KEYS = {"port", "run_timeout"}
+_BOOL_KEYS = {"debug"}
+
+
+def _to_bool(v):
+    if isinstance(v, bool):
+        return v
+    return str(v).strip().lower() in ("1", "true", "yes", "on")
 
 
 def _load():
@@ -63,6 +74,8 @@ def _load():
     # 类型归一
     for key in _INT_KEYS:
         cfg[key] = int(cfg[key])
+    for key in _BOOL_KEYS:
+        cfg[key] = _to_bool(cfg[key])
 
     return cfg
 

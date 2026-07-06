@@ -11,5 +11,8 @@
   "_timeout_comment": "单次请求超时(秒)",
 
   "cache_dir": "",
-  "_cache_dir_comment": "回传模型的缓存根目录;留空则用 ComfyUI 的 output/houdini 子目录"
+  "_cache_dir_comment": "回传模型的缓存根目录;留空则用 ComfyUI 的 output/houdini 子目录",
+
+  "debug": false,
+  "_debug_comment": "true=保留每次任务的完整缓存目录(发送zip/回传zip/解包全留)并打日志;false=收发zip用完即删、只留模型(生产默认)"
 }

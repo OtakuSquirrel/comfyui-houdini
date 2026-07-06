@@ -17,6 +17,7 @@ ComfyUI 插件:Houdini 桥接节点(模式2 —— 完整 Python 脚本)
     并标注 [COMFYUI-DEP];迁移到别的宿主时只需换这一处。
 """
 
+import logging
 import os
 import shutil
 import tempfile
@@ -32,6 +33,9 @@ except ImportError:
     import protocol
     from node_config import CONFIG
 
+log = logging.getLogger("comfyui-houdini")
+DEBUG = CONFIG.get("debug", False)
+
 # [COMFYUI-DEP] 缓存根目录:优先用 config 里配的 cache_dir;否则放 ComfyUI 的
 # output/houdini 子目录(专属缓存空间,不污染 output 根);再不行回退到本目录。
 def _cache_root():
@@ -43,6 +47,22 @@ def _cache_root():
         return os.path.join(folder_paths.get_output_directory(), "houdini")
     except Exception:
         return os.path.join(os.path.dirname(__file__), "houdini_cache")
+
+
+# [COMFYUI-DEP] ComfyUI 的 output 根目录。ComfyUI 原生的 Preview3D 节点通过
+# /view 接口取文件,而 /view 只认 output/input/temp 受管目录下的"文件名"
+# (子目录被 basename 削掉)。所以要预览的模型必须放在 output 根。
+# 返回 None 表示当前环境没有 ComfyUI(纯本机测试),此时不产出预览副本。
+def _output_root():
+    try:
+        import folder_paths
+        return folder_paths.get_output_directory()
+    except Exception:
+        return None
+
+
+# ComfyUI Preview3D 支持的 3D 网格/模型扩展名(见 comfy_extras/nodes_load_3d.py)。
+_PREVIEWABLE_EXT = {".gltf", ".glb", ".obj", ".fbx", ".stl", ".ply", ".splat", ".spz", ".ksplat", ".usdz"}
 
 
 DEFAULT_SERVER = CONFIG["server_url"]
@@ -96,8 +116,8 @@ class HoudiniRunScript:
             },
         }
 
-    RETURN_TYPES = ("STRING", "STRING")
-    RETURN_NAMES = ("log", "output_paths")
+    RETURN_TYPES = ("STRING", "STRING", "STRING")
+    RETURN_NAMES = ("log", "output_paths", "preview_name")
     FUNCTION = "run"
     CATEGORY = "Houdini"
     OUTPUT_NODE = True
@@ -108,6 +128,8 @@ class HoudiniRunScript:
         base = os.path.join(_cache_root(), user or "local")
         os.makedirs(base, exist_ok=True)
         task_dir = tempfile.mkdtemp(prefix="%s_" % stamp, dir=base)
+        if DEBUG:
+            log.info("[debug] node task dir (will be KEPT): %s", task_dir)
 
         try:
             # --- 1 & 2:准备输入,打成 zip 缓存(落盘)---
@@ -115,7 +137,7 @@ class HoudiniRunScript:
             input_zip = b""
             if input_file.strip():
                 if not os.path.isfile(input_file):
-                    return ("[error] input_file not found: %s" % input_file, "")
+                    return ("[error] input_file not found: %s" % input_file, "", "")
                 # 把输入文件收进一个 staging 目录再打包
                 stage = os.path.join(task_dir, "_send")
                 os.makedirs(stage, exist_ok=True)
@@ -124,9 +146,13 @@ class HoudiniRunScript:
                 input_names = protocol.zip_files_to_path(stage, None, send_zip_path)
                 with open(send_zip_path, "rb") as f:
                     input_zip = f.read()
-                # zip 缓存用完即删(内容已在内存待发)
-                os.remove(send_zip_path)
-                shutil.rmtree(stage, ignore_errors=True)
+                if DEBUG:
+                    log.info("[debug] input zip kept: %s (%d bytes), names=%s",
+                             send_zip_path, len(input_zip), input_names)
+                else:
+                    # 非 debug:zip 缓存用完即删(内容已在内存待发)
+                    os.remove(send_zip_path)
+                    shutil.rmtree(stage, ignore_errors=True)
 
             meta = {
                 "user": user,
@@ -139,13 +165,13 @@ class HoudiniRunScript:
             try:
                 resp_meta, resp_zip = _post_frame(server_url, meta, input_zip, timeout)
             except Exception as e:
-                return ("[request failed] %r" % e, "")
+                return ("[request failed] %r" % e, "", "")
 
-            log = resp_meta.get("log", "")
+            log_text = resp_meta.get("log", "")
             if not resp_meta.get("ok"):
-                return ("[error] %s\n%s" % (resp_meta.get("error", ""), log), "")
+                return ("[error] %s\n%s" % (resp_meta.get("error", ""), log_text), "", "")
 
-            # --- 6:产物 zip 落盘缓存,解包出模型(模型保留,zip 用完即删)---
+            # --- 6:产物 zip 落盘缓存,解包出模型(模型保留;非 debug 时 zip 用完即删)---
             models_dir = os.path.join(task_dir, "models")
             saved = []
             if resp_zip:
@@ -153,14 +179,40 @@ class HoudiniRunScript:
                 with open(recv_zip_path, "wb") as f:
                     f.write(resp_zip)
                 names = protocol.unzip_path_to_dir(recv_zip_path, models_dir)
-                os.remove(recv_zip_path)  # zip 缓存用完即删
+                if DEBUG:
+                    log.info("[debug] recv zip kept: %s (%d bytes), models=%s",
+                             recv_zip_path, len(resp_zip), names)
+                else:
+                    os.remove(recv_zip_path)  # zip 缓存用完即删
                 saved = [os.path.join(models_dir, n) for n in names]
 
-            return (log, "\n".join(saved))
+            # --- 预览副本:把第一个可预览的模型拷到 output 根,供 Preview3D 连接 ---
+            # 深层缓存分区(models/)保持不变;预览副本是额外的一份,命名带 user/task
+            # 前缀避免多用户/多任务碰撞。preview_name 是相对 output 根的文件名,
+            # 直接连到 ComfyUI 原生 Preview3D 节点即可显示。
+            preview_name = ""
+            out_root = _output_root()
+            if out_root and saved:
+                previewable = [p for p in saved
+                               if os.path.splitext(p)[1].lower() in _PREVIEWABLE_EXT]
+                if previewable:
+                    src = previewable[0]
+                    task_tag = os.path.basename(task_dir)
+                    preview_name = "%s_%s_%s" % (
+                        user or "local", task_tag, os.path.basename(src))
+                    shutil.copy2(src, os.path.join(out_root, preview_name))
+                    if len(previewable) > 1:
+                        log_text += "\n[preview] %d previewable models; previewing first: %s" % (
+                            len(previewable), os.path.basename(src))
+
+            return (log_text, "\n".join(saved), preview_name)
         except Exception as e:
-            # 出错时清掉这次任务目录,避免留垃圾
-            shutil.rmtree(task_dir, ignore_errors=True)
-            return ("[node error] %r" % e, "")
+            # 非 debug:出错时清掉这次任务目录,避免留垃圾;debug:保留供检查
+            if not DEBUG:
+                shutil.rmtree(task_dir, ignore_errors=True)
+            else:
+                log.exception("[debug] node run failed, task dir kept: %s", task_dir)
+            return ("[node error] %r" % e, "", "")
 
 
 NODE_CLASS_MAPPINGS = {
@@ -169,3 +221,60 @@ NODE_CLASS_MAPPINGS = {
 NODE_DISPLAY_NAME_MAPPINGS = {
     "HoudiniRunScript": "Houdini: Run Script",
 }
+
+
+# ===========================================================================
+# 预设(preset)支持:后端 API + 前端 JS
+# ===========================================================================
+# presets/ 目录下的每个 .py 是一个预设脚本。前端下拉列出它们,选中后把内容
+# 填进 script 编辑框。这一段与核心执行逻辑解耦:即便前端/API 不可用,节点照常
+# 手动贴脚本运行。
+
+_PRESETS_DIR = os.path.join(os.path.dirname(__file__), "presets")
+
+
+def _list_presets():
+    """返回排序后的预设名列表(不含 .py 后缀,排除 README/下划线开头)。"""
+    if not os.path.isdir(_PRESETS_DIR):
+        return []
+    names = []
+    for fn in os.listdir(_PRESETS_DIR):
+        if fn.endswith(".py") and not fn.startswith("_"):
+            names.append(fn[:-3])
+    return sorted(names)
+
+
+def _read_preset(name):
+    """读取指定预设脚本内容;name 只取 basename 防目录穿越。返回 None 表示不存在。"""
+    safe = os.path.basename(name)
+    path = os.path.join(_PRESETS_DIR, safe + ".py")
+    if not os.path.isfile(path):
+        return None
+    with open(path, "r", encoding="utf-8") as f:
+        return f.read()
+
+
+# [COMFYUI-DEP] 注册 HTTP API 路由。仅在 ComfyUI 环境(PromptServer 可用)时生效;
+# 纯本机测试导入本模块时 PromptServer 不存在,静默跳过。
+try:
+    from aiohttp import web
+    from server import PromptServer
+
+    @PromptServer.instance.routes.get("/houdini/presets")
+    async def _api_list_presets(request):
+        return web.json_response({"presets": _list_presets()})
+
+    @PromptServer.instance.routes.get("/houdini/preset")
+    async def _api_get_preset(request):
+        name = request.rel_url.query.get("name", "")
+        content = _read_preset(name)
+        if content is None:
+            return web.json_response({"error": "preset not found: %s" % name}, status=404)
+        return web.json_response({"name": os.path.basename(name), "content": content})
+except Exception:
+    pass
+
+
+# 声明前端目录:web/ 下的 .js 会被 ComfyUI 前端自动加载。
+WEB_DIRECTORY = "./web"
+

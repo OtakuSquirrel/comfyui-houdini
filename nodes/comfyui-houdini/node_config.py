@@ -26,6 +26,9 @@ _DEFAULTS = {
     "timeout": 600,
     # 回传模型的缓存根目录;留空则用 ComfyUI 的 output/houdini 子目录。
     "cache_dir": "",
+    # 调试模式:true 时保留每次任务的完整缓存目录(发送zip/回传zip/解包全留)
+    # 并打日志;false 为收发 zip 用完即删、只保留模型(生产默认)。
+    "debug": False,
 }
 
 _ENV_KEYS = {
@@ -33,9 +36,17 @@ _ENV_KEYS = {
     "user": "HOU_USER",
     "timeout": "HOU_TIMEOUT",
     "cache_dir": "HOU_CACHE_DIR",
+    "debug": "HOU_NODE_DEBUG",
 }
 
 _INT_KEYS = {"timeout"}
+_BOOL_KEYS = {"debug"}
+
+
+def _to_bool(v):
+    if isinstance(v, bool):
+        return v
+    return str(v).strip().lower() in ("1", "true", "yes", "on")
 
 
 def _load():
@@ -52,6 +63,8 @@ def _load():
             cfg[key] = val
     for key in _INT_KEYS:
         cfg[key] = int(cfg[key])
+    for key in _BOOL_KEYS:
+        cfg[key] = _to_bool(cfg[key])
     return cfg
 
 
