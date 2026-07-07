@@ -23,7 +23,7 @@ logging.basicConfig(
     level=logging.INFO,
     format="%(asctime)s [%(levelname)s] %(message)s",
 )
-log = logging.getLogger("ServerRouter")
+log = logging.getLogger("Server")
 
 
 def handle_run(meta, input_zip):
@@ -74,7 +74,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         if self.path == protocol.ENDPOINT_HEALTH:
-            self._send_json(200, {"ok": True, "service": "ServerRouter"})
+            self._send_json(200, {"ok": True, "service": "Server"})
         else:
             self._send_json(404, {"ok": False, "error": "not found"})
 
@@ -110,7 +110,7 @@ def main():
     args = ap.parse_args()
 
     server = ThreadingHTTPServer((args.host, args.port), Handler)
-    log.info("ServerRouter listening on http://%s:%d", args.host, args.port)
+    log.info("Server listening on http://%s:%d", args.host, args.port)
     log.info("hython: %s", hython_runner.HYTHON_EXE)
     try:
         server.serve_forever()

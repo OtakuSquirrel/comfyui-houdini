@@ -61,12 +61,13 @@ app.registerExtension({
             { values: options }
         );
 
-        // 把 preset 下拉挪到 script 上方,交互更顺
-        const idx = node.widgets.indexOf(scriptWidget);
-        const cidx = node.widgets.indexOf(combo);
-        if (idx >= 0 && cidx >= 0 && cidx !== idx) {
-            node.widgets.splice(cidx, 1);
-            node.widgets.splice(idx, 0, combo);
-        }
+        // 关键:preset 下拉只是"加载动作",不能参与 ComfyUI 的 widgets_values 序列化,
+        // 否则会多占一个数组位、让 script/server_url/... 的值整体错位。
+        combo.serialize = false;
+        if (combo.options) combo.options.serialize = false;
+
+        // 注意:不要 splice 重排 widget 顺序!把一个 serialize=false 的 widget 挪到
+        // 原生 widget 中间,会打乱 ComfyUI 按位置恢复 widgets_values 的对齐,导致
+        // script/user/timeout 等值错位。让 combo 自然留在末尾即可(与 Exec 节点一致)。
     },
 });

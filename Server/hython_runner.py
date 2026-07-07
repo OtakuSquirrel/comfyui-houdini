@@ -23,7 +23,7 @@ import tempfile
 import protocol
 from config import CONFIG
 
-log = logging.getLogger("ServerRouter.runner")
+log = logging.getLogger("Server.runner")
 
 # 本机 hython 路径、超时、工作根目录:统一由 config.py 加载。
 HYTHON_EXE = CONFIG["hython_exe"]

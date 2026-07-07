@@ -50,3 +50,15 @@ houdini应该是不能docker化的。所以应该需要保持多个houdini待命
 2 要有接收模型/缓存的能力（或者调用某些comfyUI的能力也可以）
 但是未来，这个功能可能会迁移到别的软件中，我们尽可能做到和ComfyUI解耦，不要深度依赖。如果用到了某些功能，则需要标注出来。
 
+ComfyUI侧的节点结构
+
+1 脚本节点：RunScript()
+功能：这个节点就是用来做调试的
+ComfyUI前端样式：直接就是一个文本窗口
+命令参数：RunScript(script='')
+2 口令节点：HouExec()
+功能：已经完成测试，并封装好的函数
+ComfyUI前端样式：根据头文件生成的参数面板
+命令参数：HouExec(command=string,kwargs)
+这里的kwargs并不是常规意义上的关键字参数字典，而是每个command都不同的字典。comfyUI节点会根据command（短口令）找到完整python函数（缺一些参数），然后读取一些kwargs中的参数，补全python函数。后续跟脚本节点相同。
+头文件需要申明，这个口令有哪些参数，参数类型是什么，如果有下拉框，可以选择什么。

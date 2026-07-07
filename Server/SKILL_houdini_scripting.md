@@ -1,6 +1,6 @@
 # 编写 Houdini 脚本的规则(模式2:完整 Python 脚本)
 
-本文件是给"人 + AI(模式3 Agentic)"共用的一套约定。凡是要通过 ServerRouter
+本文件是给"人 + AI(模式3 Agentic)"共用的一套约定。凡是要通过 Server
 在 hython 里执行的脚本,都应遵守这里的契约,脚本才能正确拿到输入、交出产物。
 
 ## 运行环境

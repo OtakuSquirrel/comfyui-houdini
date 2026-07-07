@@ -1,5 +1,5 @@
 """
-节点侧配置加载(与服务端 ServerRouter/config.py 对称,但完全独立)。
+节点侧配置加载(与服务端 Server/config.py 对称,但完全独立)。
 
 读取优先级(从高到低):
     1. 环境变量
@@ -16,13 +16,25 @@
 
 import json
 import os
+import socket
 
 _HERE = os.path.dirname(os.path.abspath(__file__))
 _CONFIG_PATH = os.environ.get("HOU_NODE_CONFIG", os.path.join(_HERE, "config.json"))
 
+
+def _default_user():
+    """默认用户标识:用本机计算机名(便于多机/多人区分任务目录与日志)。
+    取不到时回退到 'local'。用户可在 config.json / HOU_USER 覆盖。"""
+    try:
+        name = socket.gethostname().strip()
+    except Exception:
+        name = ""
+    return name or "local"
+
+
 _DEFAULTS = {
     "server_url": "http://127.0.0.1:8787",
-    "user": "local",
+    "user": _default_user(),
     "timeout": 600,
     # 回传模型的缓存根目录;留空则用 ComfyUI 的 output/houdini 子目录。
     "cache_dir": "",

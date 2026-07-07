@@ -1,7 +1,7 @@
 # ComfyUI-Houdini
 
 生产场景：
-本地 ComfyUI 发出请求 → 服务端(ServerRouter)用 Houdini(hython)执行脚本 → 回传产物。
+本地 ComfyUI 发出请求 → 服务端(Server)用 Houdini(hython)执行脚本 → 回传产物。
 开发场景：
 本地 ComfyUI 发出请求 → 本机运行的python监听器收到并执行脚本，写入本机 → 回传产物。
 
@@ -9,7 +9,7 @@
 
 ```
 ComfyUI-Houdini/                                  ← 仓库根
-├── ServerRouter/                                 ← 【服务端】部署在跑 Houdini 的机器上
+├── Server/                                 ← 【服务端】部署在跑 Houdini 的机器上
 │   ├── server.py            HTTP 服务(POST /run, GET /health)
 │   ├── hython_runner.py     调 hython 执行脚本、进出工作目录
 │   ├── protocol.py          通信契约(与节点侧共享同一份定义)
@@ -75,7 +75,7 @@ rm -r "e:/P/ComfyUI-Houdini/ComfyUI/custom_nodes/comfyui-houdini"
 3. 重启 ComfyUI,画布右键搜 "Houdini: Run Script"。
 
 **服务端(Houdini 机器):**
-1. 拷贝 `ServerRouter/` 整个目录。
+1. 拷贝 `Server/` 整个目录。
 2. `cp config.example.json config.json`,把 `hython_exe` 改成该机器的 hython 路径
    (Linux 形如 `/opt/hfs21.0.729/bin/hython`)。
 3. `python server.py` 启动(仅标准库,无需 pip 安装)。
@@ -119,7 +119,7 @@ meta 装结构化信息(`user`/`mode`/`script`、以及响应的 `ok`/`log`/`err
 
 ```bash
 # 1. 起服务
-cd ServerRouter && cp config.example.json config.json   # 首次
+cd Server && cp config.example.json config.json   # 首次
 python server.py
 
 # 2. 启 ComfyUI,加 "Houdini: Run Script" 节点,填脚本运行
@@ -132,3 +132,4 @@ python server.py
 - ⬜ 3D 预览:节点输出模型文件的绝对路径;与 ComfyUI 原生 `Preview3D` 节点的路径对接尚未验证。
 - ⬜ 鉴权:`/run` 当前无校验,勿直接暴露公网。
 - ⬜ hython 进程池 / 多用户并发:现为每请求现起现停。
+

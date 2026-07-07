@@ -1,6 +1,6 @@
 [project]
 name = "comfyui-houdini"
-description = "ComfyUI 壳节点:把命令/脚本发到本地或远程 ServerRouter,用 Houdini(hython)执行并取回产物。"
+description = "ComfyUI 壳节点:把命令/脚本发到本地或远程 Server,用 Houdini(hython)执行并取回产物。"
 version = "0.1.0"
 license = { text = "MIT" }
 # 节点本身只用标准库(urllib/json/base64),运行期无第三方依赖。
